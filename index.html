@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sky Duel: Neon Horizon EX</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #020202; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; touch-action: none; }
+        canvas { display: block; }
+        
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* HUD STYLING */
+        .hud-panel {
+            background: rgba(0, 20, 40, 0.5);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            backdrop-filter: blur(4px);
+            padding: 10px;
+            margin: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.1);
+        }
+
+        #hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: #00aaaa;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            color: #fff;
+            font-weight: 800;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        #boost-bar-container {
+            width: 200px;
+            height: 6px;
+            background: #111;
+            margin-top: 5px;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        #boost-bar-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #ffcc00, #ff6600);
+            transition: width 0.1s;
+        }
+
+        /* START SCREEN */
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(10,10,20,0.95) 0%, rgba(0,0,0,1) 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            z-index: 100;
+        }
+
+        h1 {
+            color: #fff;
+            font-size: 60px;
+            margin: 0;
+            text-transform: uppercase;
+            font-weight: 900;
+            font-style: italic;
+            letter-spacing: -2px;
+            background: -webkit-linear-gradient(#fff, #00ffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 20px rgba(0,255,255,0.5));
+            text-align: center;
+        }
+
+        p { color: #88aaff; margin-bottom: 40px; letter-spacing: 1px; font-size: 14px; text-align: center;}
+
+        input {
+            padding: 15px 25px;
+            font-size: 20px;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid #333;
+            color: #00ffff;
+            border-radius: 50px;
+            outline: none;
+            text-align: center;
+            width: 250px;
+            margin-bottom: 20px;
+            font-family: inherit;
+        }
+        input:focus { border-color: #00ffff; box-shadow: 0 0 20px rgba(0, 255, 255, 0.3); }
+
+        button {
+            padding: 15px 50px;
+            font-size: 20px;
+            background: #00ffff;
+            color: #000;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: transform 0.1s, box-shadow 0.1s;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.4);
+        }
+        button:hover { transform: scale(1.05); box-shadow: 0 0 50px rgba(0, 255, 255, 0.6); }
+
+        /* ERROR MODAL */
+        #error-modal {
+            display: none;
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: #220000;
+            border: 2px solid #ff0000;
+            padding: 20px;
+            color: #ffaaaa;
+            max-width: 400px;
+            z-index: 200;
+            text-align: center;
+            border-radius: 10px;
+            box-shadow: 0 0 30px #ff0000;
+        }
+        code { background: #440000; padding: 2px 5px; border-radius: 3px; font-family: monospace; }
+
+        #minimap {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 150px;
+            height: 150px;
+            background: rgba(0, 10, 20, 0.8);
+            border: 2px solid #005555;
+            border-radius: 50%;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        /* Mobile Controls */
+        #mobile-controls {
+            display: none;
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            height: 150px;
+            pointer-events: none;
+        }
+        
+        .control-btn {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 30px;
+            backdrop-filter: blur(2px);
+        }
+
+        .control-btn:active { background: rgba(0, 255, 204, 0.3); border-color: #00ffcc; transform: scale(0.95); }
+
+        #btn-left { bottom: 30px; left: 20px; }
+        #btn-right { bottom: 30px; left: 110px; }
+        #btn-fire { bottom: 30px; right: 30px; width: 90px; height: 90px; border-color: #ff3366; background: rgba(255, 51, 102, 0.1); color: #ff3366; }
+        #btn-boost { bottom: 140px; right: 40px; width: 50px; height: 50px; border-color: #ffcc00; font-size: 14px; font-weight: bold; color: #ffcc00; }
+
+        @media (max-width: 768px) {
+            #mobile-controls { display: block; }
+            h1 { font-size: 40px; }
+            .hud-panel { margin: 10px; padding: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="ui-layer">
+        <div id="hud-top">
+            <div class="hud-panel">
+                <div class="stat-label">SCORE</div>
+                <div class="stat-value" id="score-val">0</div>
+            </div>
+            <div class="hud-panel" style="text-align: right;">
+                <div class="stat-label">INTEGRITY</div>
+                <div class="stat-value" id="hp-val" style="color:#0f0;">100%</div>
+                <div class="stat-label" style="margin-top:5px; color:#ffcc00;">BOOST</div>
+                <div id="boost-bar-container"><div id="boost-bar-fill"></div></div>
+            </div>
+        </div>
+        
+        <canvas id="minimap"></canvas>
+
+        <div id="mobile-controls">
+            <div id="btn-left" class="control-btn">←</div>
+            <div id="btn-right" class="control-btn">→</div>
+            <div id="btn-fire" class="control-btn">⚡</div>
+            <div id="btn-boost" class="control-btn">🚀</div>
+        </div>
+    </div>
+
+    <div id="start-screen">
+        <h1>NEON<br>HORIZON<span style="font-size:20px; vertical-align:top; color:#ff3366;">EX</span></h1>
+        <p>MULTIPLAYER DOGFIGHT SIMULATION<br>v1.5 - Configured</p>
+        <input type="text" id="username-input" placeholder="PILOT CALLSIGN" maxlength="12">
+        <button id="start-btn">ENGAGE</button>
+        <div id="status-msg" style="color:#ff3366; margin-top:20px; font-family: monospace;"></div>
+        <div style="margin-top: 30px; color: #555; font-size: 12px;">Controls: ARROWS to Turn, SPACE to Shoot, SHIFT to Boost</div>
+    </div>
+
+    <div id="error-modal">
+        <h3>⚠️ CONFIG MISSING</h3>
+        <p>Game ini membutuhkan koneksi database Firebase agar berfungsi.</p>
+        <p>Silakan buka file <code>index.html</code> di Text Editor, cari variabel <code>MANUAL_CONFIG</code>, dan tempel config dari Firebase Console Anda.</p>
+        <button onclick="location.reload()" style="font-size:14px; padding:10px 20px;">I Fixed It, Reload</button>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        // Fixed import: Added signInWithCustomToken to prevent ReferenceError
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, updateDoc, onSnapshot, serverTimestamp, deleteDoc, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // AREA KONFIGURASI PENGGUNA (EDIT DI SINI)
+        // ==========================================
+        // Config dimasukkan otomatis dari request user
+        const MANUAL_CONFIG = {
+            apiKey: "AIzaSyA-ngAu6vH5CeBdtH5h-S3p-JFyeg6TYLs",
+            authDomain: "sky-duel-f560b.firebaseapp.com",
+            projectId: "sky-duel-f560b",
+            storageBucket: "sky-duel-f560b.firebasestorage.app",
+            messagingSenderId: "752239158032",
+            appId: "1:752239158032:web:94cd8b0bbecff823d9fb95",
+            measurementId: "G-HB9HNKJ6Y6"
+        };
+        // ==========================================
+
+        let firebaseConfig;
+        let app, auth, db;
+        let appId = 'default-app-id';
+
+        // --- CONFIG LOADER (ROBUST) ---
+        try {
+            if (typeof __firebase_config !== 'undefined') {
+                // Running in Chat/Canvas Preview
+                firebaseConfig = JSON.parse(__firebase_config);
+                appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            } else if (MANUAL_CONFIG) {
+                // Running Local/Netlify with User Config
+                firebaseConfig = MANUAL_CONFIG;
+                appId = 'sky-duel-f560b'; // Use project ID for isolation
+            } else {
+                throw new Error("No Config Found");
+            }
+
+            // Init Firebase
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+
+        } catch (e) {
+            console.error("Setup Error:", e);
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('error-modal').style.display = 'block';
+            throw new Error("Game halted: Missing Configuration");
+        }
+
+        // --- AUDIO ENGINE ---
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let actx;
+        let masterGain;
+        let engineOsc;
+        let engineGain;
+
+        const SFX = {
+            init: () => {
+                if (!actx) actx = new AudioCtx();
+                if (actx.state === 'suspended') actx.resume();
+                masterGain = actx.createGain();
+                masterGain.gain.value = 0.3;
+                masterGain.connect(actx.destination);
+            },
+            startEngine: () => {
+                if(!actx) return;
+                engineOsc = actx.createOscillator();
+                engineGain = actx.createGain();
+                engineOsc.type = 'sawtooth';
+                engineOsc.frequency.value = 100;
+                engineGain.gain.value = 0.0;
+                // Lowpass filter for muffled engine sound
+                const filter = actx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 400;
+
+                engineOsc.connect(filter);
+                filter.connect(engineGain);
+                engineGain.connect(masterGain);
+                engineOsc.start();
+            },
+            updateEngine: (speedRatio) => {
+                if(engineOsc && engineGain) {
+                    const targetFreq = 80 + (speedRatio * 100); 
+                    engineOsc.frequency.setTargetAtTime(targetFreq, actx.currentTime, 0.1);
+                    engineGain.gain.setTargetAtTime(0.1 + (speedRatio * 0.1), actx.currentTime, 0.1);
+                }
+            },
+            shoot: (vol = 0.1) => {
+                if (!actx) return;
+                const osc = actx.createOscillator();
+                const gain = actx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(400, actx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, actx.currentTime + 0.15);
+                gain.gain.setValueAtTime(vol, actx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, actx.currentTime + 0.15);
+                osc.connect(gain);
+                gain.connect(masterGain);
+                osc.start();
+                osc.stop(actx.currentTime + 0.2);
+            },
+            hit: () => {
+                if(!actx) return;
+                const bufferSize = actx.sampleRate * 0.1; 
+                const buffer = actx.createBuffer(1, bufferSize, actx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = actx.createBufferSource();
+                noise.buffer = buffer;
+                const gain = actx.createGain();
+                gain.gain.value = 0.2;
+                noise.connect(gain);
+                gain.connect(masterGain);
+                noise.start();
+            }
+        };
+
+        const PLAYERS_COL = `artifacts/${appId}/public/data/players_v4`; 
+
+        // --- GAME CONSTANTS ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+        const minimapCanvas = document.getElementById('minimap');
+        const mmCtx = minimapCanvas.getContext('2d');
+
+        const C = {
+            MAP_SIZE: 4000,
+            BASE_SPEED: 6,
+            BOOST_SPEED: 12,
+            TURN_SPEED: 0.07,
+            FRICTION: 0.96,
+            ACCEL: 0.3,
+            BULLET_SPEED: 18,
+            MAX_HP: 100
+        };
+
+        let game = {
+            active: false,
+            userId: null,
+            players: {},
+            bullets: [],
+            particles: [],
+            stars: [],
+            cam: { x:0, y:0, shake: 0 },
+            keys: {},
+            local: {
+                x: 2000, y: 2000,
+                vx: 0, vy: 0,
+                angle: 0,
+                hp: 100,
+                score: 0,
+                boost: 100,
+                name: 'Unknown',
+                firing: false 
+            }
+        };
+
+        // Init Stars
+        for(let i=0; i<300; i++) {
+            game.stars.push({
+                x: Math.random() * C.MAP_SIZE,
+                y: Math.random() * C.MAP_SIZE,
+                size: Math.random() * 2 + 0.5,
+                depth: Math.random() * 0.8 + 0.2
+            });
+        }
+
+        // --- CLASSES ---
+        class Particle {
+            constructor(x, y, vx, vy, color, life, size) {
+                this.x = x; this.y = y; this.vx = vx; this.vy = vy;
+                this.color = color; this.life = life; this.maxLife = life; this.size = size;
+            }
+            update() {
+                this.x += this.vx; this.y += this.vy; this.life--; this.size *= 0.95;
+            }
+            draw(ctx, cx, cy) {
+                ctx.globalAlpha = this.life / this.maxLife;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x - cx, this.y - cy, Math.max(0.1, this.size), 0, Math.PI*2);
+                ctx.fill();
+                ctx.globalAlpha = 1.0;
+            }
+        }
+
+        // --- GAME LOGIC ---
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            minimapCanvas.width = 150;
+            minimapCanvas.height = 150;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function input() {
+            const p = game.local;
+            
+            if (game.keys['ArrowLeft']) p.angle -= C.TURN_SPEED;
+            if (game.keys['ArrowRight']) p.angle += C.TURN_SPEED;
+
+            let currentSpeed = C.BASE_SPEED;
+            
+            if (game.keys['Shift'] && p.boost > 0) {
+                currentSpeed = C.BOOST_SPEED;
+                p.boost -= 1.5;
+                addTrail(p, '#00ffff', 1.5);
+            } else {
+                p.boost = Math.min(100, p.boost + 0.2);
+                addTrail(p, '#ff6600', 1.0);
+            }
+
+            SFX.updateEngine(currentSpeed / C.BOOST_SPEED);
+
+            p.vx += Math.cos(p.angle) * C.ACCEL;
+            p.vy += Math.sin(p.angle) * C.ACCEL;
+            
+            const vel = Math.sqrt(p.vx*p.vx + p.vy*p.vy);
+            if(vel > currentSpeed) {
+                const ratio = currentSpeed / vel;
+                p.vx *= ratio; p.vy *= ratio;
+            } else {
+                p.vx *= C.FRICTION; p.vy *= C.FRICTION; 
+            }
+
+            p.x += p.vx; p.y += p.vy;
+
+            // Loop Map
+            if(p.x < 0) p.x = C.MAP_SIZE;
+            if(p.x > C.MAP_SIZE) p.x = 0;
+            if(p.y < 0) p.y = C.MAP_SIZE;
+            if(p.y > C.MAP_SIZE) p.y = 0;
+
+            // Firing Logic (Synced via state)
+            const now = Date.now();
+            if(game.keys['Space']) {
+                if (now - (p.lastShot || 0) > 150) {
+                    shoot(p, true); // Local shoot
+                    p.lastShot = now;
+                    p.firing = true; // Mark for network
+                    p.firingUntil = now + 100; // Keep true briefly
+                }
+            }
+            if (now > (p.firingUntil || 0)) p.firing = false;
+        }
+
+        function addTrail(p, color, widthMult) {
+             const bx = p.x - Math.cos(p.angle) * 15;
+             const by = p.y - Math.sin(p.angle) * 15;
+             game.particles.push(new Particle(bx + (Math.random()-0.5)*5, by + (Math.random()-0.5)*5, -p.vx * 0.5, -p.vy * 0.5, color, 20, 2 * widthMult));
+        }
+
+        // Spawn bullet (visual + logical)
+        function shoot(source, isLocal) {
+            if(isLocal) {
+                SFX.shoot(0.1);
+                game.cam.shake = 5;
+            } else {
+                SFX.shoot(0.05); // Quieter remote shots
+            }
+
+            game.bullets.push({
+                x: source.x + Math.cos(source.angle) * 20,
+                y: source.y + Math.sin(source.angle) * 20,
+                vx: Math.cos(source.angle) * C.BULLET_SPEED + (source.vx || 0) * 0.2,
+                vy: Math.sin(source.angle) * C.BULLET_SPEED + (source.vy || 0) * 0.2,
+                life: 50,
+                owner: source.userId || game.userId, // ID check
+                isEnemy: !isLocal 
+            });
+        }
+
+        // --- DAMAGE LOGIC (THE HONOR SYSTEM) ---
+        // You are responsible for reporting your own damage to Firestore
+        async function takeDamage(dmg) {
+            if(game.local.hp <= 0) return;
+
+            game.local.hp -= dmg;
+            game.cam.shake = 20;
+            SFX.hit();
+
+            // Flash screen red
+            const overlay = document.createElement('div');
+            overlay.style.position = 'absolute'; overlay.style.top=0; overlay.style.left=0; overlay.style.width='100%'; overlay.style.height='100%';
+            overlay.style.backgroundColor = 'rgba(255,0,0,0.3)'; overlay.style.pointerEvents='none';
+            document.body.appendChild(overlay);
+            setTimeout(() => overlay.remove(), 100);
+
+            if(game.local.hp <= 0) {
+                game.local.hp = 0;
+                // Respawn Logic
+                alert("CRITICAL FAILURE! RESPAWNING...");
+                game.local.x = Math.random() * C.MAP_SIZE;
+                game.local.y = Math.random() * C.MAP_SIZE;
+                game.local.hp = 100;
+                game.local.score = Math.max(0, game.local.score - 50); // Penalty
+            }
+
+            // Sync HP immediately
+            try {
+                const ref = doc(db, PLAYERS_COL, game.userId);
+                await updateDoc(ref, { hp: game.local.hp });
+            } catch(e) {}
+        }
+
+        function update() {
+            if(!game.active) return;
+            
+            input();
+            
+            if(game.cam.shake > 0) game.cam.shake *= 0.9;
+            if(game.cam.shake < 0.5) game.cam.shake = 0;
+
+            const shakeX = (Math.random()-0.5) * game.cam.shake;
+            const shakeY = (Math.random()-0.5) * game.cam.shake;
+            game.cam.x = game.local.x - canvas.width/2 + shakeX;
+            game.cam.y = game.local.y - canvas.height/2 + shakeY;
+
+            // Bullets
+            for(let i=game.bullets.length-1; i>=0; i--) {
+                const b = game.bullets[i];
+                b.x += b.vx;
+                b.y += b.vy;
+                b.life--;
+                
+                if(b.life <= 0) {
+                    game.bullets.splice(i, 1);
+                    continue;
+                }
+
+                if (b.isEnemy) {
+                    // Check if *I* am hit
+                    const dx = b.x - game.local.x;
+                    const dy = b.y - game.local.y;
+                    if (Math.sqrt(dx*dx + dy*dy) < 30) {
+                        takeDamage(10);
+                        game.bullets.splice(i, 1);
+                        continue;
+                    }
+                } else {
+                    // Visual feedback if I hit someone else (client trust)
+                    for(let pid in game.players) {
+                        const enemy = game.players[pid];
+                        const dx = b.x - enemy.x;
+                        const dy = b.y - enemy.y;
+                        if(Math.sqrt(dx*dx + dy*dy) < 30) {
+                             for(let k=0; k<5; k++) {
+                                game.particles.push(new Particle(enemy.x, enemy.y, (Math.random()-0.5)*10, (Math.random()-0.5)*10, '#ffaa00', 20, 3));
+                            }
+                            game.local.score += 10; // Client side score
+                            game.bullets.splice(i, 1);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            for(let i=game.particles.length-1; i>=0; i--) {
+                const p = game.particles[i];
+                p.update();
+                if(p.life <= 0) game.particles.splice(i, 1);
+            }
+
+            // UI
+            document.getElementById('score-val').innerText = game.local.score;
+            document.getElementById('hp-val').innerText = Math.round(game.local.hp) + "%";
+            const hpEl = document.getElementById('hp-val');
+            hpEl.style.color = game.local.hp < 30 ? '#ff0000' : '#00ff00';
+            document.getElementById('boost-bar-fill').style.width = game.local.boost + "%";
+        }
+
+        function draw() {
+            ctx.fillStyle = '#020202';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Stars
+            ctx.fillStyle = '#ffffff';
+            game.stars.forEach(s => {
+                let sx = (s.x - game.cam.x * s.depth) % canvas.width;
+                let sy = (s.y - game.cam.y * s.depth) % canvas.height;
+                if(sx < 0) sx += canvas.width;
+                if(sy < 0) sy += canvas.height;
+                ctx.globalAlpha = Math.random() * 0.5 + 0.3;
+                ctx.beginPath();
+                ctx.arc(sx, sy, s.size, 0, Math.PI*2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1.0;
+
+            // Grid
+            ctx.strokeStyle = '#004444';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            const gx = Math.floor(game.cam.x / 200) * 200;
+            const gy = Math.floor(game.cam.y / 200) * 200;
+            for(let x=gx; x<game.cam.x+canvas.width+200; x+=200) { ctx.moveTo(x-game.cam.x, 0); ctx.lineTo(x-game.cam.x, canvas.height); }
+            for(let y=gy; y<game.cam.y+canvas.height+200; y+=200) { ctx.moveTo(0, y-game.cam.y); ctx.lineTo(canvas.width, y-game.cam.y); }
+            ctx.stroke();
+
+            // Remote Players
+            for(let pid in game.players) {
+                const p = game.players[pid];
+                p.x += (p.tx - p.x) * 0.15;
+                p.y += (p.ty - p.y) * 0.15;
+                p.angle += (p.ta - p.angle) * 0.15;
+                drawShip(p.x, p.y, p.angle, '#ff3366', p.name);
+            }
+
+            if(game.active) {
+                drawShip(game.local.x, game.local.y, game.local.angle, '#00ffff', game.local.name);
+            }
+
+            // Bullets
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#ffff00';
+            ctx.fillStyle = '#ffffaa';
+            game.bullets.forEach(b => {
+                ctx.beginPath();
+                ctx.arc(b.x - game.cam.x, b.y - game.cam.y, 3, 0, Math.PI*2);
+                ctx.fill();
+            });
+            ctx.shadowBlur = 0;
+
+            game.particles.forEach(p => p.draw(ctx, game.cam.x, game.cam.y));
+            drawMinimap();
+
+            requestAnimationFrame(draw);
+            update();
+        }
+
+        function drawShip(x, y, angle, color, name) {
+            const sx = x - game.cam.x;
+            const sy = y - game.cam.y;
+            if(sx < -50 || sx > canvas.width+50 || sy < -50 || sy > canvas.height+50) return;
+
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.rotate(angle);
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = color;
+
+            ctx.beginPath();
+            ctx.moveTo(20, 0); ctx.lineTo(-15, 10); ctx.lineTo(-10, 0); ctx.lineTo(-15, -10); ctx.closePath();
+            ctx.fillStyle = '#000'; ctx.strokeStyle = color; ctx.lineWidth = 2;
+            ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI*2); ctx.fill();
+            ctx.restore();
+
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Segoe UI'; ctx.textAlign = 'center'; ctx.shadowBlur = 0;
+            ctx.fillText(name, sx, sy - 25);
+        }
+
+        function drawMinimap() {
+            mmCtx.clearRect(0, 0, 150, 150);
+            const scale = 150 / C.MAP_SIZE;
+            mmCtx.fillStyle = '#ff3366';
+            for(let pid in game.players) {
+                const p = game.players[pid];
+                mmCtx.beginPath(); mmCtx.arc(p.x * scale, p.y * scale, 2, 0, Math.PI*2); mmCtx.fill();
+            }
+            if(game.active) {
+                mmCtx.fillStyle = '#00ffff'; mmCtx.beginPath(); mmCtx.arc(game.local.x * scale, game.local.y * scale, 3, 0, Math.PI*2); mmCtx.fill();
+            }
+        }
+
+        // --- NETWORK LOOPS ---
+        async function syncLoop() {
+            if(!game.active || !game.userId) return;
+            try {
+                const ref = doc(db, PLAYERS_COL, game.userId);
+                // Send condensed data + firing state
+                await setDoc(ref, {
+                    x: Math.round(game.local.x),
+                    y: Math.round(game.local.y),
+                    a: parseFloat(game.local.angle.toFixed(2)),
+                    f: game.local.firing, // Firing flag
+                    n: game.local.name,
+                    t: serverTimestamp()
+                }, { merge: true });
+            } catch(e) {}
+        }
+
+        // --- SETUP ---
+        document.getElementById('start-btn').addEventListener('click', async () => {
+            const btn = document.getElementById('start-btn');
+            const status = document.getElementById('status-msg');
+            const name = document.getElementById('username-input').value || 'ROGUE ONE';
+            
+            btn.disabled = true;
+            status.innerText = "INITIALIZING SYSTEMS...";
+            SFX.init();
+
+            try {
+                let user = auth.currentUser;
+                if (!user) {
+                    // Safety check for auth method
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    user = auth.currentUser;
+                }
+                game.userId = user.uid;
+                game.local.name = name;
+                game.local.x = Math.random() * C.MAP_SIZE;
+                game.local.y = Math.random() * C.MAP_SIZE;
+
+                const q = query(collection(db, PLAYERS_COL));
+                onSnapshot(q, (snapshot) => {
+                    snapshot.docChanges().forEach((change) => {
+                        const d = change.doc.data();
+                        const pid = change.doc.id;
+                        if(pid === game.userId) return;
+
+                        if(change.type === 'removed') {
+                            delete game.players[pid];
+                        } else {
+                            if(!game.players[pid]) {
+                                game.players[pid] = { x: d.x, y: d.y, angle: d.a, tx: d.x, ty: d.y, ta: d.a, name: d.n, userId: pid };
+                            } else {
+                                game.players[pid].tx = d.x;
+                                game.players[pid].ty = d.y;
+                                game.players[pid].ta = d.a;
+                            }
+                            
+                            // Check remote firing
+                            if(d.f === true) {
+                                // Simple rate limit for remote firing visualization
+                                const now = Date.now();
+                                if(now - (game.players[pid].lastRemoteShot || 0) > 150) {
+                                    shoot(game.players[pid], false); // Spawn remote bullet
+                                    game.players[pid].lastRemoteShot = now;
+                                }
+                            }
+                        }
+                    });
+                });
+
+                document.getElementById('start-screen').style.display = 'none';
+                game.active = true;
+                SFX.startEngine();
+                
+                requestAnimationFrame(draw);
+                // Lowered sync rate to 250ms (4x/sec) to save quota
+                setInterval(syncLoop, 250);
+
+                window.addEventListener('beforeunload', () => {
+                   deleteDoc(doc(db, PLAYERS_COL, game.userId));
+                });
+
+            } catch(e) {
+                console.error(e);
+                status.innerText = "CONN ERR: " + e.message;
+                btn.disabled = false;
+            }
+        });
+
+        // Controls
+        window.addEventListener('keydown', e => { game.keys[e.code] = true; if(e.code==='KeyZ') game.keys['Space']=true; });
+        window.addEventListener('keyup', e => { game.keys[e.code] = false; if(e.code==='KeyZ') game.keys['Space']=false; });
+        ['btn-left','btn-right','btn-fire','btn-boost'].forEach(id => {
+            const el = document.getElementById(id);
+            const key = id==='btn-left'?'ArrowLeft':id==='btn-right'?'ArrowRight':id==='btn-fire'?'Space':'Shift';
+            if(el) { el.addEventListener('touchstart',e=>{e.preventDefault();game.keys[key]=true}); el.addEventListener('touchend',e=>{e.preventDefault();game.keys[key]=false}); }
+        });
+
+    </script>
+</body>
+</html>
